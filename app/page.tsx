@@ -16,6 +16,14 @@ type CaseItem = {
   microscope: Microscope;
 };
 
+const areaFor = (skill: string) => {
+  if (/fit/i.test(skill)) return "Matching claims to evidence";
+  if (/quote|locator|page/i.test(skill)) return "Quotations and locators";
+  if (/multiple/i.test(skill)) return "Citing multiple sources";
+  if (/narrative|parenthetical|punctuation/i.test(skill)) return "Citation form and placement";
+  return "Authors and dates";
+};
+
 const extraCases: CaseItem[] = [
   { id:"paraphrase-lee", skill:"Paraphrase", eyebrow:"Research summary", source:"Jordan Lee · 2019 · Study of peer coaching", prompt:"You summarize a finding without quoting. Which citation is complete?", stem:"Peer coaching helped participants identify practical next steps", options:["Peer coaching helped participants identify practical next steps (Lee, 2019).","Peer coaching helped participants identify practical next steps (Lee).","Peer coaching helped participants identify practical next steps (2019, p. 12)."], answer:0, explanation:"A parenthetical citation for a paraphrase includes the author and year; a locator is optional.", microscope:{author:"Lee",date:"2019",locator:"Optional for a paraphrase",punctuation:"Comma separates author and year",placement:"Citation appears before the period"}},
   { id:"quote-santos", skill:"Direct quotation", eyebrow:"Analysis memo", source:"Inez Santos · 2020 · p. 83", prompt:"Which option correctly cites the exact wording?", stem:"Shared vocabulary reduces avoidable rework", options:['“Shared vocabulary reduces avoidable rework” (Santos, 2020, p. 83).','“Shared vocabulary reduces avoidable rework.” (Santos, 2020)','“Shared vocabulary reduces avoidable rework” (Santos p. 83).'], answer:0, explanation:"A direct quotation needs author, year, and a locator; the sentence period follows the citation.", microscope:{author:"Santos",date:"2020",locator:"p. 83",punctuation:"Commas divide citation elements",placement:"Citation follows the quotation; period follows citation"}},
@@ -42,13 +50,36 @@ const extraCases: CaseItem[] = [
   { id:"paraphrase-locator", skill:"Optional locator", eyebrow:"Close paraphrase", source:"Amara Fields · 2023 · p. 61", prompt:"You want to help readers find a specific paraphrased idea. Which optional locator is correctly included?", stem:"Decision records are most useful when they capture the reason for a choice", options:["Decision records are most useful when they capture the reason for a choice (Fields, 2023, p. 61).","Decision records are most useful when they capture the reason for a choice (Fields p. 61, 2023).","Decision records are most useful when they capture the reason for a choice (p. 61)."], answer:0, explanation:"A page number is optional for a paraphrase but may be included after the year to aid retrieval.", microscope:{author:"Fields",date:"2023",locator:"Optional p. 61 aids retrieval",punctuation:"Commas separate the elements",placement:"Citation follows the paraphrase"}},
 ];
 
+const expandedCases: CaseItem[] = [
+  {id:"paraphrase-owens",skill:"Paraphrase",eyebrow:"Field report",source:"Celeste Owens · 2021 · workforce learning study",prompt:"Which option correctly credits this paraphrased finding?",stem:"Short planning pauses helped teams notice changing constraints",options:["Short planning pauses helped teams notice changing constraints (Owens, 2021).","Short planning pauses helped teams notice changing constraints (Owens, p. 7).","Short planning pauses helped teams notice changing constraints (2021 Owens)."],answer:0,explanation:"A paraphrase includes author and year; a locator is optional.",microscope:{author:"Owens",date:"2021",locator:"Optional",punctuation:"Comma separates author and year",placement:"Citation precedes the period"}},
+  {id:"quote-ibrahim",skill:"Direct quotation",eyebrow:"Leadership note",source:"Samir Ibrahim · 2024 · p. 105",prompt:"Choose the traceable direct quotation.",stem:"Useful feedback points toward a next move",options:['“Useful feedback points toward a next move” (Ibrahim, 2024, p. 105).','“Useful feedback points toward a next move” (Ibrahim, 2024).','“Useful feedback points toward a next move” (p. 105).'],answer:0,explanation:"Direct quotations require author, year, and a locator.",microscope:{author:"Ibrahim",date:"2024",locator:"p. 105",punctuation:"Commas separate elements",placement:"Citation follows the quotation"}},
+  {id:"quote-section",skill:"Unpaginated quotation",eyebrow:"Digital brief",source:"June Harper · 2022 · web report · section “Building Alignment” · paragraph 3",prompt:"Which citation gives readers the strongest route to the passage?",stem:"Alignment begins with visible assumptions",options:['“Alignment begins with visible assumptions” (Harper, 2022, “Building Alignment” section, para. 3).','“Alignment begins with visible assumptions” (Harper, 2022, online).','“Alignment begins with visible assumptions” (Harper, para. 3).'],answer:0,explanation:"For an unpaginated quotation, a section heading and paragraph number can help readers locate the passage.",microscope:{author:"Harper",date:"2022",locator:"Section plus para. 3",punctuation:"Commas divide elements",placement:"Detailed locator follows quotation"}},
+  {id:"narrative-year",skill:"Narrative citation",eyebrow:"Review note",source:"Pavel Novak · 2020",prompt:"Which sentence uses narrative form correctly?",stem:"The analysis identified trust as a condition for candid review",options:["Novak (2020) identified trust as a condition for candid review.","Novak, 2020 identified trust as a condition for candid review.","Novak identified trust (2020) as a condition for candid review."],answer:0,explanation:"In narrative form, the year immediately follows the author name in parentheses.",microscope:{author:"Novak is narrative",date:"2020 follows Novak",locator:"Not required",punctuation:"Year is parenthetical",placement:"Author and year introduce the finding"}},
+  {id:"parenthetical-two",skill:"Two authors",eyebrow:"Evidence memo",source:"Laila Brooks and Ken Wu · 2019",prompt:"Which parenthetical form is correct?",stem:"Role clarity was associated with smoother project launches",options:["Role clarity was associated with smoother project launches (Brooks & Wu, 2019).","Role clarity was associated with smoother project launches (Brooks and Wu 2019).","Role clarity was associated with smoother project launches (Brooks et al., 2019)."],answer:0,explanation:"A parenthetical citation names both authors with an ampersand and includes the year.",microscope:{author:"Brooks & Wu",date:"2019",locator:"Not required",punctuation:"Ampersand joins authors; comma precedes year",placement:"Citation follows claim"}},
+  {id:"narrative-three-quote",skill:"Three authors + quote",eyebrow:"Seminar response",source:"Yara Ali, Devon King, and Mo Chen · 2023 · p. 72",prompt:"Which narrative quotation is complete?",stem:"The authors call reflection a shared responsibility",options:['Ali et al. (2023) called reflection “a shared responsibility” (p. 72).','Ali, King, and Chen (2023) called reflection “a shared responsibility” (p. 72).','Ali et al. called reflection “a shared responsibility” (2023).'],answer:0,explanation:"For three authors, use first author plus ‘et al.’; a direct quotation also needs the page.",microscope:{author:"Ali et al.",date:"2023",locator:"p. 72",punctuation:"Period follows locator",placement:"Author/date introduce; page closes"}},
+  {id:"group-quote",skill:"Group author + quote",eyebrow:"Standards review",source:"Collaborative Practice Network · 2020 · p. 11",prompt:"Choose the complete quotation citation.",stem:"Consistency should support judgment, not replace it",options:['The Collaborative Practice Network (2020) states that “consistency should support judgment, not replace it” (p. 11).','The Collaborative Practice Network states that “consistency should support judgment, not replace it” (2020).','“Consistency should support judgment, not replace it” (CPN, p. 11).'],answer:0,explanation:"The group is the narrative author; the year follows it and the page follows the quotation.",microscope:{author:"Full group name",date:"2020",locator:"p. 11",punctuation:"Final period follows locator",placement:"Group/date introduce quote"}},
+  {id:"group-nodate-quote",skill:"Group author + no date",eyebrow:"Guidance note",source:"Center for Ethical Practice · no date · paragraph 12",prompt:"Which option correctly cites the quotation?",stem:"Document the reason, not only the result",options:['“Document the reason, not only the result” (Center for Ethical Practice, n.d., para. 12).','“Document the reason, not only the result” (Center for Ethical Practice, para. 12).','“Document the reason, not only the result” (Anonymous, n.d.).'],answer:0,explanation:"Use the group as author, ‘n.d.’ for no date, and a paragraph locator for the quotation.",microscope:{author:"Center for Ethical Practice",date:"n.d.",locator:"para. 12",punctuation:"Commas separate elements",placement:"Citation follows quotation"}},
+  {id:"noauthor-book",skill:"Missing author",eyebrow:"Reading synthesis",source:"Book title: Adaptive Teams · 2018 · no author",prompt:"Which parenthetical citation represents the authorless book?",stem:"Adaptation depends on noticing weak signals",options:["Adaptation depends on noticing weak signals (Adaptive Teams, 2018).",'Adaptation depends on noticing weak signals (“Adaptive Teams,” 2018).',"Adaptation depends on noticing weak signals (Anonymous, 2018)."],answer:0,explanation:"For an authorless book, the title occupies the author position; book titles are italicized in formatted prose rather than placed in quotation marks.",microscope:{author:"Book title replaces author",date:"2018",locator:"Not required",punctuation:"Comma separates title and year",placement:"Title/year follow claim"}},
+  {id:"nodate-narrative",skill:"Missing date narrative",eyebrow:"Resource scan",source:"Emery Quinn · no publication date",prompt:"Which narrative citation handles the missing date?",stem:"The author recommends testing assumptions early",options:["Quinn (n.d.) recommends testing assumptions early.","Quinn (no date) recommends testing assumptions early.","Quinn recommends testing assumptions early (unknown)."],answer:0,explanation:"In narrative form, ‘n.d.’ occupies the parenthetical date position after the author.",microscope:{author:"Quinn",date:"n.d.",locator:"Not required",punctuation:"n.d. includes periods",placement:"Date follows narrative author"}},
+  {id:"multiple-order",skill:"Multiple sources",eyebrow:"Synthesis note",source:"Zane Frost · 2020; Aria James · 2022",prompt:"Which grouped citation follows alphabetical order?",stem:"Visible criteria can make review discussions more focused",options:["Visible criteria can make review discussions more focused (James, 2022; Frost, 2020).","Visible criteria can make review discussions more focused (Frost, 2020; James, 2022).","Visible criteria can make review discussions more focused (Frost & James, 2020, 2022)."],answer:1,explanation:"Different works in one parenthesis are ordered alphabetically and separated with a semicolon.",microscope:{author:"Frost precedes James",date:"Each author keeps its year",locator:"Not required",punctuation:"Semicolon separates sources",placement:"Sources share one citation"}},
+  {id:"multiple-narrative",skill:"Multiple sources",eyebrow:"Literature bridge",source:"Noah Gray · 2021; Aisha Mendez · 2024",prompt:"Which sentence clearly attributes two related findings?",stem:"The sources address different parts of the same topic",options:["Gray (2021) examined meeting structure, while Mendez (2024) studied follow-up practices.","Gray and Mendez (2021, 2024) examined meeting structure and follow-up.","Gray (2021; Mendez, 2024) examined both topics."],answer:0,explanation:"Separate narrative citations can clearly connect each author and year to a distinct finding.",microscope:{author:"Gray; Mendez",date:"Each author has its own year",locator:"Not required",punctuation:"Comma separates the clauses",placement:"Each citation sits beside its finding"}},
+  {id:"quote-two-auth-parenthetical",skill:"Two authors + quote",eyebrow:"Course analysis",source:"Gia Long and Remy Shaw · 2022 · p. 39",prompt:"Choose the correct parenthetical quotation.",stem:"Preparation creates room for improvisation",options:['“Preparation creates room for improvisation” (Long & Shaw, 2022, p. 39).','“Preparation creates room for improvisation” (Long and Shaw, 2022, p. 39).','“Preparation creates room for improvisation” (Long et al., 2022).'],answer:0,explanation:"Inside parentheses, two authors are joined with an ampersand; the page identifies the quotation.",microscope:{author:"Long & Shaw",date:"2022",locator:"p. 39",punctuation:"Commas divide elements",placement:"Citation follows quote"}},
+  {id:"paraphrase-narrative-locator",skill:"Narrative paraphrase",eyebrow:"Close reading",source:"Tessa Moon · 2021 · p. 54",prompt:"Which narrative paraphrase includes a helpful optional locator?",stem:"The source describes documentation as organizational memory",options:["Moon (2021) describes documentation as organizational memory (p. 54).","Moon (p. 54) describes documentation as organizational memory (2021).","Moon describes documentation as organizational memory (p. 54)."],answer:0,explanation:"For a narrative paraphrase, the year follows the author; an optional page can follow the specific idea.",microscope:{author:"Moon",date:"2021",locator:"Optional p. 54",punctuation:"Locator is separately parenthetical",placement:"Date introduces; page follows idea"}},
+  {id:"fit-experiment",skill:"Source-to-claim fit",eyebrow:"Evidence check",source:"Invented randomized trial · 84 adult learners · six weeks",prompt:"Which claim fits the experimental evidence without overgeneralizing?",stem:"Participants used either guided or unguided practice",options:["In this six-week study, guided-practice participants improved more on the measured task (Vega, 2023).","Guided practice guarantees lifelong expertise for everyone (Vega, 2023).","All graduate programs must use guided practice (Vega, 2023)."],answer:0,explanation:"The supported claim names the study timeframe, comparison, and measured outcome without making a universal claim.",microscope:{author:"Vega",date:"2023",locator:"Not required",punctuation:"Citation is complete",placement:"Citation supports bounded result"}},
+  {id:"fit-case-study",skill:"Source-to-claim fit",eyebrow:"Evidence check",source:"Invented case study · one municipal department · 14-month change project",prompt:"Which claim respects the case-study design?",stem:"The report documents one organization’s transition",options:["The case illustrates how one department adapted its review process over 14 months (Khan, 2020).","The case proves every municipality should use the same process (Khan, 2020).","All departments adapt in exactly 14 months (Khan, 2020)."],answer:0,explanation:"A single case can illustrate what occurred in that setting, not establish a universal rule.",microscope:{author:"Khan",date:"2020",locator:"Not required",punctuation:"Citation is complete",placement:"Citation supports an illustrative claim"}},
+  {id:"fit-sample",skill:"Source-to-claim fit",eyebrow:"Evidence check",source:"Invented survey · 57 volunteer coordinators · response rate 38%",prompt:"Which wording acknowledges the sample and response limits?",stem:"Respondents rated several communication tools",options:["Among respondents, shared dashboards received the highest average usefulness rating (Lin, 2022).","All volunteer coordinators consider dashboards best (Lin, 2022).","The survey proves dashboards are objectively superior (Lin, 2022)."],answer:0,explanation:"The accurate claim refers to respondents and the measured rating rather than all coordinators.",microscope:{author:"Lin",date:"2022",locator:"Not required",punctuation:"Citation is complete",placement:"Citation follows scoped result"}},
+  {id:"punctuation-parenthetical",skill:"Citation punctuation",eyebrow:"Copy edit",source:"Diego Solis · 2019",prompt:"Which sentence places its parenthetical citation correctly?",stem:"Review schedules work best when expectations are explicit",options:["Review schedules work best when expectations are explicit (Solis, 2019).","Review schedules work best when expectations are explicit. (Solis, 2019)","Review schedules work best when expectations are explicit, (Solis 2019)."],answer:0,explanation:"The citation is part of the sentence and appears before the final period.",microscope:{author:"Solis",date:"2019",locator:"Not required",punctuation:"Period follows closing parenthesis",placement:"Citation remains inside sentence"}},
+  {id:"author-date-order",skill:"Author + date",eyebrow:"Copy edit",source:"Hana Pierce · 2024",prompt:"Which parenthetical citation uses the standard element order?",stem:"Clear thresholds can reduce inconsistent judgments",options:["Clear thresholds can reduce inconsistent judgments (Pierce, 2024).","Clear thresholds can reduce inconsistent judgments (2024, Pierce).","Clear thresholds can reduce inconsistent judgments (Pierce 2024, author)."],answer:0,explanation:"A standard parenthetical author-date citation places author before year with a comma between them.",microscope:{author:"Pierce comes first",date:"2024 comes second",locator:"Not required",punctuation:"Comma separates author and year",placement:"Citation follows supported claim"}},
+  {id:"quotation-nodate",skill:"Quotation + no date",eyebrow:"Web analysis",source:"Micah Rose · no date · paragraph 4",prompt:"Choose the complete quotation citation.",stem:"A useful record preserves the path to a decision",options:['“A useful record preserves the path to a decision” (Rose, n.d., para. 4).','“A useful record preserves the path to a decision” (Rose, para. 4).','“A useful record preserves the path to a decision” (n.d., para. 4).'],answer:0,explanation:"The citation includes author, ‘n.d.’ for the unavailable date, and the paragraph locator.",microscope:{author:"Rose",date:"n.d.",locator:"para. 4",punctuation:"Commas separate elements",placement:"Citation follows quotation"}},
+];
+
 // Case packs are deliberately separate from game logic. Faculty can replace or
 // extend this array with their own neutral cases while preserving the same shape.
 const casePacks: { id: string; title: string; description: string; cases: CaseItem[] }[] = [
   {
     id: "neutral-foundations",
     title: "Neutral Foundations",
-    description: "Thirty practical decisions using invented research metadata.",
+    description: "Fifty practical decisions using invented research metadata.",
     cases: [
       {
         id: "paraphrase",
@@ -179,13 +210,15 @@ const casePacks: { id: string; title: string; description: string; cases: CaseIt
         microscope: { author: "Nguyen", date: "2022", locator: "Not required for this paraphrase", punctuation: "Author and year are correctly separated", placement: "The citation supports the bounded claim—not a universal conclusion" },
       },
       ...extraCases,
+      ...expandedCases,
     ],
   },
 ];
 
 export default function Home() {
   const pack = casePacks[0];
-  const makeRotation = () => [...pack.cases].sort(() => Math.random() - 0.5).slice(0, 10);
+  const [sessionSize, setSessionSize] = useState(10);
+  const makeSession = () => [...pack.cases].sort(() => Math.random() - 0.5).slice(0, sessionSize);
   const [started, setStarted] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const [activeCases, setActiveCases] = useState<CaseItem[]>([]);
@@ -193,6 +226,7 @@ export default function Home() {
   const [selected, setSelected] = useState<number | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
   const [showMicroscope, setShowMicroscope] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState("");
   const [optionOrder, setOptionOrder] = useState([0, 1, 2]);
   const current = activeCases[index];
   const finished = started && index >= activeCases.length;
@@ -201,6 +235,54 @@ export default function Home() {
   const correct = selected === current?.answer;
 
   const parts = useMemo(() => current ? Object.entries(current.microscope) : [], [current]);
+  const outcome = useMemo(() => {
+    const areas = new Map<string, { right: number; total: number }>();
+    results.forEach((right, i) => {
+      const area = areaFor(activeCases[i]?.skill ?? "");
+      const value = areas.get(area) ?? { right: 0, total: 0 };
+      value.total += 1;
+      if (right) value.right += 1;
+      areas.set(area, value);
+    });
+    const ranked = [...areas.entries()].map(([area, value]) => ({ area, ...value, rate: value.right / value.total })).sort((a, b) => b.rate - a.rate);
+    const strengths = ranked.filter((item) => item.rate >= .75).slice(0, 3);
+    if (!strengths.length && ranked.length) strengths.push(ranked[0]);
+    const opportunities = ranked.filter((item) => item.rate < .75 && !strengths.includes(item)).sort((a, b) => a.rate - b.rate).slice(0, 3);
+    const nextStep = opportunities.length
+      ? `Try two more examples focused on ${opportunities[0].area.toLowerCase()}, then explain each citation part aloud.`
+      : "Try another mixed session and explain one citation decision aloud before revealing the feedback.";
+    return { strengths, opportunities, nextStep };
+  }, [results, activeCases]);
+
+  async function downloadSummary() {
+    setPdfStatus("Preparing your PDF…");
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({ unit: "pt", format: "letter" });
+    const margin = 54;
+    let y = 58;
+    doc.setProperties({ title: "Evidence Desk Practice Snapshot", subject: "APA 7 in-text citation practice summary", author: "Evidence Desk" });
+    doc.setLanguage("en-US");
+    doc.viewerPreferences({ DisplayDocTitle: true, FitWindow: true });
+    doc.setFillColor(41, 77, 62); doc.rect(0, 0, 612, 92, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.text("Evidence Desk", margin, y);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text("APA 7 in-text citation practice snapshot", margin, y + 20);
+    y = 128; doc.setTextColor(24, 34, 31); doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text("Session overview", margin, y);
+    y += 24; doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(`${activeCases.length}-case session  |  ${score} decisions supported`, margin, y);
+    y += 18; doc.setTextColor(80, 88, 84); doc.text("This is a practice snapshot, not a grade.", margin, y);
+    const section = (title: string, lines: string[]) => {
+      y += 38; doc.setTextColor(41, 77, 62); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(title, margin, y);
+      y += 20; doc.setTextColor(24, 34, 31); doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+      lines.forEach((line) => { const wrapped = doc.splitTextToSize(`- ${line}`, 500); doc.text(wrapped, margin, y); y += wrapped.length * 15 + 5; });
+    };
+    section("Areas handled confidently", outcome.strengths.map((item) => `${item.area} (${item.right} of ${item.total} supported)`));
+    section("Supportive practice opportunities", outcome.opportunities.length ? outcome.opportunities.map((item) => `${item.area}: revisit the feedback from this session and try another example.`) : ["Keep extending your range with a new mixed selection of cases."]);
+    section("A useful next step", [outcome.nextStep]);
+    y += 28; doc.setDrawColor(203, 201, 191); doc.line(margin, y, 558, y); y += 22;
+    doc.setTextColor(41, 77, 62); doc.setFont("helvetica", "bolditalic"); doc.setFontSize(13); doc.text("Make the evidence traceable.", margin, y);
+    doc.setTextColor(100, 108, 104); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Generated locally in your browser. No learner results were stored.", margin, 744);
+    doc.save("evidence-desk-practice-snapshot.pdf");
+    setPdfStatus("PDF downloaded. Your results were not retained.");
+  }
 
   useEffect(() => {
     const order = current?.options.map((_, i) => i) ?? [];
@@ -226,11 +308,12 @@ export default function Home() {
 
   function restart() {
     setStarted(true);
-    setActiveCases(makeRotation());
+    setActiveCases(makeSession());
     setIndex(0);
     setSelected(null);
     setResults([]);
     setShowMicroscope(false);
+    setPdfStatus("");
   }
 
   return (
@@ -248,12 +331,16 @@ export default function Home() {
           <section className="welcome" aria-labelledby="welcome-title">
             <div className="kicker">APA 7 in-text citation practice</div>
             <h1 id="welcome-title">Citation decisions,<br /><em>not citation drills.</em></h1>
-            <p className="lede">Practice making evidence traceable. Each session selects 10 cases from a rotating 30-case bank and shuffles every set of answers.</p>
+            <p className="lede">Practice making evidence traceable. Choose a session length, then receive a unique mixed selection from a 50-case bank. Every case shuffles its answer choices.</p>
             <div className="briefing">
               <div><span>01</span><p><b>Read the source card</b><br />Notice author, date, and location.</p></div>
               <div><span>02</span><p><b>Make the call</b><br />Choose the most defensible citation or claim.</p></div>
               <div><span>03</span><p><b>Use the Microscope</b><br />Inspect author, date, locator, punctuation, and placement.</p></div>
             </div>
+            <fieldset className="session-picker">
+              <legend>Choose a session length</legend>
+              <div>{[10, 15, 20, 30].map((size) => <label key={size} className={sessionSize === size ? "selected" : ""}><input type="radio" name="session-size" value={size} checked={sessionSize === size} onChange={() => setSessionSize(size)} /><span>{size} cases</span></label>)}</div>
+            </fieldset>
             <div className="welcome-actions">
               <button className="primary" onClick={restart}>Start a session <span aria-hidden="true">→</span></button>
               <button className="how-toggle" aria-expanded={showHow} aria-controls="how-to-play" onClick={() => setShowHow(!showHow)}>How to play {showHow ? "−" : "+"}</button>
@@ -264,7 +351,7 @@ export default function Home() {
                 <li>Review the invented source metadata and the writing situation.</li>
                 <li>Select one answer using a mouse, touch, or the keyboard.</li>
                 <li>Read the immediate explanation, then open the Citation Microscope for a part-by-part view.</li>
-                <li>Choose <b>Next case</b> to continue. Your session report appears after case 10.</li>
+                <li>Choose <b>Next case</b> to continue. Your practice snapshot appears after your selected number of cases.</li>
               </ol>
               <p>Feedback is instructional, not punitive. A missed decision simply reveals the supported answer and why it works.</p>
             </div>}
@@ -275,12 +362,19 @@ export default function Home() {
             <div className="seal" aria-hidden="true">✓</div>
             <div className="kicker">Desk cleared</div>
             <h1>{score} of {activeCases.length} decisions supported</h1>
-            <p>{score === activeCases.length ? "Your citations kept every claim connected to its source." : "You completed the pack. The strongest habit is simpler than memorizing every edge case."}</p>
+            <p>{score === activeCases.length ? "Your citations kept every claim connected to its source." : "You completed your selected session. This feedback is a practice snapshot, not a grade."}</p>
+            <div className="outcome-grid">
+              <section><h2>Areas handled confidently</h2><ul>{outcome.strengths.map((item) => <li key={item.area}><b>{item.area}</b><span>{item.right} of {item.total} supported</span></li>)}</ul></section>
+              <section><h2>Supportive practice opportunities</h2><ul>{outcome.opportunities.length ? outcome.opportunities.map((item) => <li key={item.area}><b>{item.area}</b><span>Revisit the feedback and try another example.</span></li>) : <li><b>Keep extending your range</b><span>A new session will draw a different mix.</span></li>}</ul></section>
+            </div>
+            <div className="next-step"><span>Suggested next step</span><p>{outcome.nextStep}</p></div>
             <blockquote>“Make the evidence traceable.”</blockquote>
             <div className="finish-actions">
-              <button className="primary" onClick={restart}>Review the case pack</button>
+              <button className="primary" onClick={restart}>Start another session</button>
+              <button className="secondary" onClick={downloadSummary}>Download PDF summary</button>
               <a className="secondary" href="https://apastyle.apa.org/style-grammar-guidelines/citations" target="_blank" rel="noreferrer">Visit official APA Style guidance ↗</a>
             </div>
+            {pdfStatus && <p className="pdf-status" role="status">{pdfStatus}</p>}
           </section>
         ) : (
           <section className="game" aria-labelledby="case-title">
